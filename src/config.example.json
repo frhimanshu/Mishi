@@ -1,0 +1,32 @@
+{
+  "token": "YOUR_BOT_TOKEN",
+  "prefix": ".",
+  "ownerID": ["YOUR_DISCORD_USER_ID"],
+  "SpotifyID": "YOUR_SPOTIFY_CLIENT_ID",
+  "SpotifySecret": "YOUR_SPOTIFY_CLIENT_SECRET",
+  "LastFmKey": "YOUR_LASTFM_API_KEY",
+  "color": "#FCE0E5",
+  "node_source": "spsearch",
+  "links": {
+    "support": "https://discord.gg/your-invite",
+    "invite": "https://discord.gg/your-invite",
+    "guild": "https://discord.gg/your-invite"
+  },
+  "Webhooks": {
+    "guild_join": "",
+    "guild_leave": "",
+    "player_create": "",
+    "player_delete": "",
+    "cmdrun": "",
+    "branding": "",
+    "ratelimit": ""
+  },
+  "nodes": [
+    {
+      "name": "Local",
+      "url": "localhost:2333",
+      "auth": "youshallnotpass",
+      "secure": false
+    }
+  ]
+}

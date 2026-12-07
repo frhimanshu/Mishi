@@ -1,0 +1,128 @@
+const {
+    ContainerBuilder,
+    TextDisplayBuilder,
+    SeparatorBuilder,
+    MessageFlags
+} = require("discord.js");
+
+const FOOTER_TEXT = `-# Powered By **[DeskHost](https://discord.gg/WVjdbtSvYB)**`;
+const PINK = 0xFCE0E5;
+
+function header(requestedBy) {
+    return new TextDisplayBuilder()
+        .setContent(`### Rewind\n-# Requested by **${requestedBy}**`);
+}
+
+function buildContainer(bodyContent, requestedBy) {
+    return new ContainerBuilder().setAccentColor(PINK)
+        .addTextDisplayComponents(header(requestedBy))
+        .addSeparatorComponents(new SeparatorBuilder())
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent(bodyContent))
+        .addSeparatorComponents(new SeparatorBuilder())
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent(FOOTER_TEXT));
+}
+
+function formatTime(ms) {
+    const totalSeconds = Math.floor(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${minutes}:${secs.toString().padStart(2, '0')}`;
+}
+
+async function safeReply(message, container) {
+    const payload = {
+        components: [container],
+        flags: MessageFlags.IsComponentsV2,
+        allowedMentions: { repliedUser: false, parse: [] }
+    };
+    return message.reply(payload).catch(() => message.channel.send(payload));
+}
+
+module.exports = {
+    name: "rewind",
+    aliases: ["rw", "backward"],
+    category: "Music",
+    cooldown: 3,
+    description: "Rewind the current song by specified seconds",
+    args: false,
+    usage: "[seconds]",
+    userPrams: [],
+    botPrams: ["EMBED_LINKS"],
+    owner: false,
+    player: true,
+    inVoiceChannel: true,
+    sameVoiceChannel: true,
+
+    slashOptions: [
+        {
+            name: "seconds",
+            description: "Number of seconds to rewind (default: 10)",
+            type: 4,
+            required: false
+        }
+    ],
+
+    async slashExecute(interaction, client) {
+        const seconds = interaction.options.getInteger("seconds");
+        const args = seconds ? [seconds.toString()] : [];
+
+        const interactionWrapper = {
+            guild: interaction.guild,
+            channel: interaction.channel,
+            author: interaction.user,
+            member: interaction.member,
+            createdTimestamp: interaction.createdTimestamp,
+            reply: async (options) => {
+                if (interaction.deferred) return await interaction.editReply(options);
+                if (interaction.replied) return await interaction.followUp(options);
+                return await interaction.reply(options);
+            },
+        };
+
+        const prefix = client.prefix;
+        return this.execute(interactionWrapper, args, client, prefix);
+    },
+
+    async execute(message, args, client, prefix) {
+        const requestedBy = message.author.username;
+        const player = client.manager.players.get(message.guild.id);
+
+        if (!player.queue.current) {
+            return message.channel.send({
+                components: [buildContainer(`> Play a song first.`, requestedBy)],
+                flags: MessageFlags.IsComponentsV2,
+                allowedMentions: { parse: [] }
+            });
+        }
+
+        let seconds = 10;
+
+        if (args.length > 0) {
+            seconds = parseInt(args[0]);
+
+            if (isNaN(seconds) || seconds <= 0) {
+                const body =
+                    `> **Usage:** \`${prefix}rewind [seconds]\`\n` +
+                    `> **Example:** \`${prefix}rewind 30\` — rewinds 30 seconds`;
+
+                return safeReply(message, buildContainer(body, requestedBy));
+            }
+        }
+
+        const currentPosition = player.position;
+        const newPosition = Math.max(0, currentPosition - (seconds * 1000));
+
+        try {
+            await player.seek(newPosition);
+
+            const body = `> Rewound \`${seconds}s\` to \`${formatTime(newPosition)}\``;
+
+            return safeReply(message, buildContainer(body, requestedBy));
+
+        } catch (error) {
+            console.error("Error rewinding:", error);
+
+            return safeReply(message, buildContainer(`> Failed to rewind the track.`, requestedBy));
+        }
+    },
+};

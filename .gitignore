@@ -1,0 +1,11 @@
+node_modules/
+src/config.json
+.env
+database.db
+database.db-wal
+database.db-shm
+src/data/
+logs/
+*.log
+.DS_Store
+mishi_backup_*.zip
