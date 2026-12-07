@@ -12,11 +12,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip the project
+      - name: Unpack the project
         run: |
-          unzip -q Mishi.zip
+          archive=$(ls *.zip *.tar.gz *_tar.gz *.tgz 2>/dev/null | head -n 1)
+          if [ -z "$archive" ]; then
+            echo "No archive found in the repo root. Files here:"
+            ls -la
+            exit 1
+          fi
+          echo "Using $archive"
+          case "$archive" in
+            *.zip) unzip -q "$archive" ;;
+            *) tar -xzf "$archive" ;;
+          esac
           cp -a Mishi/. .
-          rm -rf Mishi Mishi.zip
+          rm -rf Mishi "$archive"
 
       - name: Commit the files
         run: |
